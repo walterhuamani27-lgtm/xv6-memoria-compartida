@@ -6,6 +6,7 @@
 #include "proc.h"
 #include "defs.h"
 #include "elf.h"
+#include "shm.h"
 
 static int loadseg(pde_t *, uint64, struct inode *, uint, uint);
 
@@ -66,6 +67,9 @@ kexec(char *path, char **argv)
       goto bad;
     if (ph.vaddr + ph.memsz < ph.vaddr)
       goto bad;
+    // Ningun segmento ELF puede invadir la pagina compartida reservada.
+    if (ph.vaddr + ph.memsz > SHMVA)
+      goto bad;
     if (ph.vaddr % PGSIZE != 0)
       goto bad;
     uint64 sz1;
@@ -87,6 +91,9 @@ kexec(char *path, char **argv)
   // Make the first inaccessible as a stack guard.
   // Use the rest as the user stack.
   sz = PGROUNDUP(sz);
+  // Reservar tambien el guard y toda la pila por debajo de SHMVA.
+  if (sz > SHMVA - (USERSTACK + 1) * PGSIZE)
+    goto bad;
   uint64 sz1;
   if ((sz1 = uvmalloc(pagetable, sz, sz + (USERSTACK + 1) * PGSIZE, PTE_W)) ==
       0)
@@ -130,6 +137,9 @@ kexec(char *path, char **argv)
   safestrcpy(p->name, last, sizeof(p->name));
 
   // Commit to the user image.
+  // Solo un exec exitoso cierra SHM, sobre la tabla ANTIGUA aun activa.
+  // Todos los caminos a bad conservan el mapeo y su referencia originales.
+  shm_detach_all(p);
   oldpagetable = p->pagetable;
   p->pagetable = pagetable;
   p->sz = sz;

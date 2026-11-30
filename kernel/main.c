@@ -3,6 +3,7 @@
 #include "memlayout.h"
 #include "riscv.h"
 #include "defs.h"
+#include "shm.h"
 
 volatile static int started = 0;
 
@@ -17,6 +18,7 @@ main()
     printk("xv6 kernel is booting\n");
     printk("\n");
     kinit();            // physical page allocator
+    shm_init();         // shared page manager, before any user process
     kvminit();          // create kernel page table
     kvminithart();      // turn on paging
     procinit();         // process table

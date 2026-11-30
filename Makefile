@@ -9,6 +9,7 @@ OBJS = \
   $K/uart.o \
   $K/kalloc.o \
   $K/spinlock.o \
+  $K/shm.o \
   $K/string.o \
   $K/main.o \
   $K/vm.o \
@@ -90,6 +91,11 @@ CFLAGS += -fno-pie -nopie
 endif
 
 LDFLAGS = -z max-page-size=4096
+
+# Optional evidence traces. Rebuild shm.o explicitly when changing this flag.
+ifeq ($(SHM_DEBUG),1)
+$K/shm.o: CFLAGS += -DSHM_DEBUG
+endif
 
 $K/kernel: $(OBJS) $K/kernel.ld
 	$(LD) $(LDFLAGS) -T $K/kernel.ld -o $K/kernel $(OBJS) 

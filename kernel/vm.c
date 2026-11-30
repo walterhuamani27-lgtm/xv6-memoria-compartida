@@ -190,6 +190,7 @@ uvmcreate()
 // Remove npages of mappings starting from va. va must be
 // page-aligned. It's OK if the mappings don't exist.
 // Optionally free the physical memory.
+// Para SHM el gestor usa do_free = 0 y libera la PA al quedar refs == 0.
 void
 uvmunmap(pagetable_t pagetable, uint64 va, uint64 npages, int do_free)
 {
@@ -220,6 +221,9 @@ uvmalloc(pagetable_t pagetable, uint64 oldsz, uint64 newsz, int xperm)
   char *mem;
   uint64 a;
 
+  // Defensa comun para heap y exec: SHMVA nunca es memoria privada.
+  if (oldsz > SHMVA || newsz > SHMVA)
+    return 0;
   if (newsz < oldsz)
     return oldsz;
 
@@ -284,6 +288,9 @@ freewalk(pagetable_t pagetable)
 void
 uvmfree(pagetable_t pagetable, uint64 sz)
 {
+  // La PTE de SHM debe retirarse antes, sin liberar su PA desde esta rutina.
+  if (sz > SHMVA)
+    panic("uvmfree: size overlaps shm");
   if (sz > 0)
     uvmunmap(pagetable, 0, PGROUNDUP(sz) / PGSIZE, 1);
   freewalk(pagetable);
@@ -303,6 +310,9 @@ uvmcopy(pagetable_t old, pagetable_t new, uint64 sz)
   uint flags;
   char *mem;
 
+  // No copiar SHMVA ni incrementar sus referencias durante fork.
+  if (sz > SHMVA)
+    return -1;
   for (i = 0; i < sz; i += PGSIZE) {
     if ((pte = walk(old, i, 0)) == 0)
       continue; // page table entry hasn't been allocated
@@ -460,7 +470,8 @@ vmfault(pagetable_t pagetable, uint64 psz, uint64 va, int read)
 {
   uint64 mem;
 
-  if (va >= psz)
+  // Un acceso a SHM cerrada no debe crear una pagina privada por demanda.
+  if (va >= psz || va >= SHMVA)
     return 0;
   va = PGROUNDDOWN(va);
   if (ismapped(pagetable, va)) {

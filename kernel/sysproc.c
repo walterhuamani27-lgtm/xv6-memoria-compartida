@@ -58,7 +58,7 @@ sys_sbrk(void)
     // memory, vmfault() will allocate it.
     if (addr + n < addr)
       return -1;
-    if (addr + n > TRAPFRAME)
+    if (addr + n > SHMVA)
       return -1;
     myproc()->sz += n;
   }
@@ -120,7 +120,7 @@ sys_shm_open(void)
   // Obtener el identificador enviado por el programa.
   argint(0, &id);
 
-  // Solicitar al módulo de Félix que mapee la memoria.
+  // Solicitar al gestor de memoria compartida que mapee la memoria.
   return shm_attach(myproc(), id);
 }
 
@@ -133,6 +133,6 @@ sys_shm_close(void)
   // Obtener el identificador de la región.
   argint(0, &id);
 
-  // Solicitar al módulo de Félix que retire el mapeo.
+  // Solicitar al gestor de memoria compartida que retire el mapeo.
   return shm_detach(myproc(), id);
 }

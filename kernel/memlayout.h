@@ -61,3 +61,5 @@
 //   TRAPFRAME (p->trapframe, used by the trampoline)
 //   TRAMPOLINE (the same page as in the kernel)
 #define TRAPFRAME (TRAMPOLINE - PGSIZE)
+// Pagina compartida fuera de [0, p->sz); heap, ELF y pila terminan antes.
+#define SHMVA (TRAPFRAME - PGSIZE)
