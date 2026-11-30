@@ -254,9 +254,12 @@ growproc(int n)
       return -1;
     }
   } else if (n < 0) {
-    // Convertir a long antes de negar evita overflow con n == INT_MIN.
+    // Preserve xv6 semantics: shrinking below zero is a successful no-op.
+    // Original uvmdealloc returned oldsz after unsigned wraparound; reject
+    // the subtraction itself here, without changing memory or p->sz.
+    // Negate as long so n == INT_MIN cannot overflow.
     if ((uint64)(-(long)n) > sz)
-      return -1;
+      return 0;
     sz = uvmdealloc(p->pagetable, sz, sz + n);
   }
   p->sz = sz;
