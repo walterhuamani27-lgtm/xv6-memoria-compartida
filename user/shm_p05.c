@@ -5,10 +5,10 @@
 // 16 MiB unidireccionales por mecanismo y repeticion. Cinco repeticiones.
 // Una sola pagina SHM reutilizada: el escritor espera ACK antes de modificarla.
 #define BLOCK_BYTES 4096
-#define WORDS (BLOCK_BYTES / sizeof(uint))
-#define ITERATIONS 4096
-#define REPEATS 5
-#define MIB (1024UL * 1024UL)
+#define WORDS       (BLOCK_BYTES / sizeof(uint))
+#define ITERATIONS  4096
+#define REPEATS     5
+#define MIB         (1024UL * 1024UL)
 #define TOTAL_BYTES ((uint64)BLOCK_BYTES * ITERATIONS)
 
 enum mode { SIGNAL_ONLY, SHARED, PIPE_DATA };
@@ -142,28 +142,30 @@ int
 main(void)
 {
   uint samples[3][REPEATS];
-  printf("P05: bloque=%d bytes; iteraciones=%d; repeticiones=%d\n",
-         BLOCK_BYTES, ITERATIONS, REPEATS);
-  printf("P05: %lu bytes (%lu MiB) por mecanismo y repeticion\n",
-         TOTAL_BYTES, TOTAL_BYTES / MIB);
-  printf("P05: uptime ~100 ms/tick; QEMU 3 CPU; resultados dependen del host\n");
+  printf("P05: bloque=%d bytes; iteraciones=%d; repeticiones=%d\n", BLOCK_BYTES,
+         ITERATIONS, REPEATS);
+  printf("P05: %lu bytes (%lu MiB) por mecanismo y repeticion\n", TOTAL_BYTES,
+         TOTAL_BYTES / MIB);
+  printf(
+    "P05: uptime ~100 ms/tick; QEMU 3 CPU; resultados dependen del host\n");
   printf("P05: signal=solo tokens D/A; SHM=datos+tokens; pipe=datos+ACK\n");
-  printf("P05: apertura/cierre/fork fuera del tiempo; copias y validacion dentro\n");
+  printf(
+    "P05: apertura/cierre/fork fuera del tiempo; copias y validacion dentro\n");
   for (int rep = 0; rep < REPEATS; rep++) {
     // Rotar el orden para reducir el sesgo de ejecutar siempre un modo primero.
     for (int offset = 0; offset < 3; offset++) {
       int mode = (rep + offset) % 3;
       samples[mode][rep] = measure(mode);
     }
-    printf("P05 rep=%d ticks: signal=%u SHM_total=%u pipe_total=%u\n",
-           rep + 1, samples[SIGNAL_ONLY][rep], samples[SHARED][rep],
+    printf("P05 rep=%d ticks: signal=%u SHM_total=%u pipe_total=%u\n", rep + 1,
+           samples[SIGNAL_ONLY][rep], samples[SHARED][rep],
            samples[PIPE_DATA][rep]);
   }
   uint signal = median(samples[SIGNAL_ONLY]);
   uint shared = median(samples[SHARED]);
   uint piped = median(samples[PIPE_DATA]);
-  printf("P05 medianas ticks: signal=%u SHM_total=%u pipe_total=%u\n",
-         signal, shared, piped);
+  printf("P05 medianas ticks: signal=%u SHM_total=%u pipe_total=%u\n", signal,
+         shared, piped);
   printf("P05: signal se informa separado; no se resta como costo exacto\n");
   report_rate("SHM", shared);
   report_rate("pipe", piped);

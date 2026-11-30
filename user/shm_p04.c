@@ -3,7 +3,7 @@
 #include "user/shm_test.h"
 
 #define ROUNDS 1000
-#define WORDS 1000
+#define WORDS  1000
 
 // 4008 bytes: cabe en una pagina e incluye secuencia y respuesta.
 struct exchange {
@@ -72,6 +72,7 @@ main(void)
   close(to_parent[0]);
   printf("P04 PASS: %d rondas; %d palabras por ronda en ambos sentidos\n",
          ROUNDS, WORDS);
-  printf("P04 protocolo R/D/A: datos en SHM; pipes solo tokens; barreras de memoria\n");
+  printf(
+    "P04 protocolo R/D/A: datos en SHM; pipes solo tokens; barreras de memoria\n");
   exit(0);
 }

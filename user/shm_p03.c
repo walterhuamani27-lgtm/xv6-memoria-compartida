@@ -63,7 +63,8 @@ lifecycle_checks(void)
   check(exec("shm_p03", args) == -1, "exec con pila insuficiente");
   check(shm_open(1) == page && page[0] == 0x52, "exec fallido conserva SHM");
   check(shm_close(1) == 0, "cierre tras exec fallido");
-  printf("P03 ciclo de vida: exit/freeproc y exec exitoso/fallido verificados\n");
+  printf(
+    "P03 ciclo de vida: exit/freeproc y exec exitoso/fallido verificados\n");
 }
 
 static void

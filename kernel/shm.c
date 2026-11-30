@@ -96,8 +96,7 @@ shm_detach(struct proc *p, int id)
     panic("shm: invalid reference");
   // Detectar una referencia sin su PTE antes de liberar memoria aun mapeada.
   pte = walk(p->pagetable, SHMVA, 0);
-  if (pte == 0 || (*pte & PTE_V) == 0 ||
-      PTE2PA(*pte) != (uint64)shm.page)
+  if (pte == 0 || (*pte & PTE_V) == 0 || PTE2PA(*pte) != (uint64)shm.page)
     panic("shm: invalid mapping");
 
   // Retirar primero la PTE y la traduccion local. uvmunmap NO libera la PA:

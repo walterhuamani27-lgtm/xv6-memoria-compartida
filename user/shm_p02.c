@@ -8,7 +8,8 @@ struct message {
   char text[128];
 };
 
-static const char expected[] = "Hola proceso B: mensaje de A mediante memoria compartida.";
+static const char expected[] =
+  "Hola proceso B: mensaje de A mediante memoria compartida.";
 
 int
 main(void)
@@ -52,9 +53,10 @@ main(void)
     check(m->writer_pid == writer && m->writer_pid != getpid(), "PID escritor");
     check(m->length == sizeof(expected), "longitud del mensaje");
     // Incluye el terminador: no imprimir una cadena sin comprobar su limite.
-    check(memcmp(m->text, expected, sizeof(expected)) == 0, "contenido del mensaje");
-    printf("P02 B pid=%d: leyo de A pid=%d: %s\n",
-           getpid(), m->writer_pid, m->text);
+    check(memcmp(m->text, expected, sizeof(expected)) == 0,
+          "contenido del mensaje");
+    printf("P02 B pid=%d: leyo de A pid=%d: %s\n", getpid(), m->writer_pid,
+           m->text);
     check(shm_close(1) == 0, "cierre lector");
     signal_peer(to_writer[1], 'A');
     close(to_reader[0]);
