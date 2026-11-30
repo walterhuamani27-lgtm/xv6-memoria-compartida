@@ -157,6 +157,11 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_sync\
+	$U/_shm_p01\
+	$U/_shm_p02\
+	$U/_shm_p03\
+	$U/_shm_p04\
+	$U/_shm_p05\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

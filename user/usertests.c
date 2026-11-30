@@ -2841,9 +2841,9 @@ lazy_copyinstr(char *s)
 void
 lazy_sbrk(char *s)
 {
-  // sbrk() takes just int, so take 2^30-sized steps towards MAXVA
+  // sbrk() takes just int, so take 2^30-sized steps towards SHMVA (the reserved shared page)
   char *p = sbrk(0);
-  while ((uint64)p < MAXVA - (1 << 30)) {
+  while ((uint64)p < SHMVA - (1 << 30)) {
     p = sbrklazy(1 << 30);
     if (p == SBRK_ERROR) {
       printf("sbrklazy(%d) returned %p\n", 1 << 30, p);
@@ -2853,7 +2853,7 @@ lazy_sbrk(char *s)
     p = sbrklazy(0);
   }
 
-  int n = TRAPFRAME - PGSIZE - (uint64)p;
+  int n = SHMVA - PGSIZE - (uint64)p;
 
   char *p1 = sbrklazy(n);
   if (p1 == SBRK_ERROR || p1 != p) {
@@ -2862,8 +2862,8 @@ lazy_sbrk(char *s)
   }
 
   p = sbrk(PGSIZE);
-  if (p == SBRK_ERROR || (uint64)p != TRAPFRAME - PGSIZE) {
-    printf("sbrk(%d) returned %p, not expected TRAPFRAME-PGSIZE\n", PGSIZE, p);
+  if (p == SBRK_ERROR || (uint64)p != SHMVA - PGSIZE) {
+    printf("sbrk(%d) returned %p, not expected SHMVA-PGSIZE\n", PGSIZE, p);
     exit(1);
   }
 
