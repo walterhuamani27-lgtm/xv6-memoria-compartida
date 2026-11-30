@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "shm.h"
 
 uint64
 sys_exit(void)
@@ -109,4 +110,29 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+// IS-380: abrir una región de memoria compartida.
+uint64
+sys_shm_open(void)
+{
+  int id;
+
+  // Obtener el identificador enviado por el programa.
+  argint(0, &id);
+
+  // Solicitar al módulo de Félix que mapee la memoria.
+  return shm_attach(myproc(), id);
+}
+
+// IS-380: cerrar una región de memoria compartida.
+uint64
+sys_shm_close(void)
+{
+  int id;
+
+  // Obtener el identificador de la región.
+  argint(0, &id);
+
+  // Solicitar al módulo de Félix que retire el mapeo.
+  return shm_detach(myproc(), id);
 }
