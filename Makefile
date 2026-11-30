@@ -9,6 +9,7 @@ OBJS = \
   $K/uart.o \
   $K/kalloc.o \
   $K/spinlock.o \
+  $K/shm.o \
   $K/string.o \
   $K/main.o \
   $K/vm.o \
@@ -91,6 +92,11 @@ endif
 
 LDFLAGS = -z max-page-size=4096
 
+# Optional evidence traces. Rebuild shm.o explicitly when changing this flag.
+ifeq ($(SHM_DEBUG),1)
+$K/shm.o: CFLAGS += -DSHM_DEBUG
+endif
+
 $K/kernel: $(OBJS) $K/kernel.ld
 	$(LD) $(LDFLAGS) -T $K/kernel.ld -o $K/kernel $(OBJS) 
 	$(OBJDUMP) -S $K/kernel > $K/kernel.asm
@@ -151,6 +157,11 @@ UPROGS=\
 	$U/_forphan\
 	$U/_dorphan\
 	$U/_sync\
+	$U/_shm_p01\
+	$U/_shm_p02\
+	$U/_shm_p03\
+	$U/_shm_p04\
+	$U/_shm_p05\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

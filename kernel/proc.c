@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+#include "shm.h"
 
 struct cpu cpus[NCPU];
 
@@ -124,6 +125,7 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->shm_attached = 0;
 
   // Allocate a trapframe page.
   if ((p->trapframe = (struct trapframe *)kalloc()) == 0) {
@@ -155,6 +157,9 @@ found:
 static void
 freeproc(struct proc *p)
 {
+  // Respaldo para fallos parciales y recoleccion. Si exit ya cerro, no resta
+  // otra referencia. Retirar SHMVA antes de destruir la tabla de paginas.
+  shm_detach_all(p);
   if (p->trapframe)
     kfree((void *)p->trapframe);
   p->trapframe = 0;
@@ -209,6 +214,8 @@ proc_pagetable(struct proc *p)
 void
 proc_freepagetable(pagetable_t pagetable, uint64 sz)
 {
+  // El propietario debe haber llamado a shm_detach_all antes de llegar aqui.
+  // Esta funcion tambien recibe tablas nuevas de exec que nunca tuvieron SHM.
   uvmunmap(pagetable, TRAMPOLINE, 1, 0);
   uvmunmap(pagetable, TRAPFRAME, 1, 0);
   uvmfree(pagetable, sz);
@@ -240,13 +247,19 @@ growproc(int n)
 
   sz = p->sz;
   if (n > 0) {
-    if (sz + n > TRAPFRAME) {
+    if (sz + n < sz || sz + n > SHMVA) {
       return -1;
     }
     if ((sz = uvmalloc(p->pagetable, sz, sz + n, PTE_W)) == 0) {
       return -1;
     }
   } else if (n < 0) {
+    // Preserve xv6 semantics: shrinking below zero is a successful no-op.
+    // Original uvmdealloc returned oldsz after unsigned wraparound; reject
+    // the subtraction itself here, without changing memory or p->sz.
+    // Negate as long so n == INT_MIN cannot overflow.
+    if ((uint64)(-(long)n) > sz)
+      return 0;
     sz = uvmdealloc(p->pagetable, sz, sz + n);
   }
   p->sz = sz;
@@ -267,6 +280,8 @@ kfork(void)
     return -1;
   }
 
+  // SHMVA no se hereda: allocproc deja shm_attached = 0 y uvmcopy solo
+  // copia [0, p->sz), con p->sz <= SHMVA. El hijo debe llamar shm_open(1).
   // Copy user memory from parent to child.
   if (uvmcopy(p->pagetable, np->pagetable, p->sz) < 0) {
     freeproc(np);
@@ -329,6 +344,9 @@ kexit(int status)
 
   if (p == initproc)
     panic("init exiting");
+
+  // Liberar la referencia antes de ZOMBIE, sin esperar a que el padre haga wait.
+  shm_detach_all(p);
 
   // Close all open files.
   for (int fd = 0; fd < NOFILE; fd++) {

@@ -2764,10 +2764,19 @@ lazy_copy(char *s)
   }
 
   {
-    void *xx = sbrk(0);
-    void *ret = sbrk(-(((uint64)xx) + 1));
-    if (ret != xx) {
-      printf("sbrk(sbrk(0)+1) returned %p, not old sz\n", ret);
+    char *xx = sbrk(0);
+    // sbrk takes an int increment, not an absolute address. Construct a
+    // representable negative increment without unsigned-to-int truncation.
+    if ((uint64)xx > 0x7fffffffUL) {
+      printf("%s: break too large for this int-sized shrink test\n", s);
+      exit(1);
+    }
+    int n = -(int)(uint64)xx - 1;
+    char *ret = sbrk(n);
+    // xv6 historically ignores a shrink below zero. Check both the return
+    // value and the unchanged break; do not permit an enormous wrapped size.
+    if (ret != xx || sbrk(0) != xx) {
+      printf("sbrk(%d) returned %p, not unchanged old sz %p\n", n, ret, xx);
       exit(1);
     }
   }
@@ -2841,9 +2850,9 @@ lazy_copyinstr(char *s)
 void
 lazy_sbrk(char *s)
 {
-  // sbrk() takes just int, so take 2^30-sized steps towards MAXVA
+  // sbrk() takes just int, so take 2^30-sized steps towards SHMVA (the reserved shared page)
   char *p = sbrk(0);
-  while ((uint64)p < MAXVA - (1 << 30)) {
+  while ((uint64)p < SHMVA - (1 << 30)) {
     p = sbrklazy(1 << 30);
     if (p == SBRK_ERROR) {
       printf("sbrklazy(%d) returned %p\n", 1 << 30, p);
@@ -2853,7 +2862,7 @@ lazy_sbrk(char *s)
     p = sbrklazy(0);
   }
 
-  int n = TRAPFRAME - PGSIZE - (uint64)p;
+  int n = SHMVA - PGSIZE - (uint64)p;
 
   char *p1 = sbrklazy(n);
   if (p1 == SBRK_ERROR || p1 != p) {
@@ -2862,8 +2871,8 @@ lazy_sbrk(char *s)
   }
 
   p = sbrk(PGSIZE);
-  if (p == SBRK_ERROR || (uint64)p != TRAPFRAME - PGSIZE) {
-    printf("sbrk(%d) returned %p, not expected TRAPFRAME-PGSIZE\n", PGSIZE, p);
+  if (p == SBRK_ERROR || (uint64)p != SHMVA - PGSIZE) {
+    printf("sbrk(%d) returned %p, not expected SHMVA-PGSIZE\n", PGSIZE, p);
     exit(1);
   }
 

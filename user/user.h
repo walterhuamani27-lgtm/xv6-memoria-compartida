@@ -25,6 +25,8 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+void *shm_open(int id);
+int shm_close(int id);
 
 // ulib.c
 int stat(const char *, struct stat *);
